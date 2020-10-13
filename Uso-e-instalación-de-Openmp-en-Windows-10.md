@@ -7,3 +7,4 @@ Como tal, OpenMP no es un programa que se instala sino que se habilita desde un 
 * sudo apt install build-essential
 Eso instala el compilador gcc que es lo que usaremos para OpenMP. Ahora simplemente usamos el comando gcc -fopenmp y el nombre del programa y OpenMP sera habilitado al compilarlo.
 3.  Disfruta!
+
