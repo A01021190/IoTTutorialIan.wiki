@@ -44,4 +44,61 @@ Y ahora intentamos realizar la operación de forma normal, es decir, sin ninguna
  	printf("Tiempo de ejecución: %f\n", time);
  	printf("\n\n\n");
 
-Para el primer caso de Unrolled, lo que queremos realizar es la disminución efectiva de la ejecución de los ciclos (por ejemplo el ciclo se corre 11 veces en vez de 100). Para esto modificamos la variable de control y los casos a ejecutar dentro del loop.
+Para el primer caso de Unrolled, lo que queremos realizar es la disminución efectiva de la ejecución de los ciclos (por ejemplo el ciclo se corre 11 veces en vez de 100). Para esto modificamos la variable de control y los casos a ejecutar dentro del loop. Esto se logra con el siguiente algoritmo:
+
+ 	printf("Multiplicación Unrolled:\n");
+ 	t3 = omp_get_wtime();
+ 	for(int j = 0; j < n; j+=2){
+ 		for(int i = 0; i < n; i++){
+ 			c2[i][j] = 0.0;
+ 			for(int k = 0; k < n; k++){
+ 				c2[i][j] = c2[i][j]+(a[i][k]*a[k][j]);
+ 			}
+ 		}
+ 		for(int i = 0; i < n; i++){
+ 			c2[i][j+1] = 0.0;
+ 			for(int k = 0; k < n; k++){
+ 				c2[i][j+1] = c2[i][j+1]+(a[i][k]*a[k][j+1]);
+ 			}
+ 		}
+ 	}
+ 	t4 = omp_get_wtime();
+ 	time2 = t4-t3;
+ 	for(int i = 0; i < n; i++){
+ 		for(int j = 0; j < n; j++){
+ 			printf("%.2f ", c2[i][j]);
+ 		}
+ 		printf("\n");
+ 	}
+ 	printf("Tiempo de ejecución: %f\n", time2);
+ 	printf("\n\n\n");
+
+Incluimos también la toma del tiempo y la impresión de la matriz resultante para asegurarnos de que lo esté haciendo bien. 
+
+Ahora sigue Unrolled y Jammed, en este caso ocupamos solo tres for loops, todos dentro del mismo ciclo. El algoritmo es el siguiente:
+
+ printf("Multiplicación Unrolled and Jammed:\n");
+ 	t5 = omp_get_wtime();	
+ 	for(int j = 0; j < n; j+=2){
+ 		for(int i = 0; i < n; i++){
+ 			c3[i][j] = 0.0;
+ 			c3[i][j+1] = 0.0;
+ 			for(int k = 0; k < n; k++){
+ 				c3[i][j] = c3[i][j]+(a[i][k]*a[k][j]);
+ 				c3[i][j+1] = c3[i][j+1]+(a[i][k]*a[k][j+1]);
+ 			}
+ 		}
+ 	}
+ 	t6 = omp_get_wtime();
+ 	time3 = t6-t5;
+ 	//Impresión de la matriz resultante
+ 	for(int i = 0; i < n; i++){
+ 		for(int j = 0; j < n; j++){
+ 			printf("%.2f ", c3[i][j]);
+ 		}
+ 		printf("\n");
+ 	}
+ 	printf("Tiempo de ejecución: %f\n", time3);	
+ }
+
+Ahora solo ejecutamos el programa con OpenMP y comprobamos los resultados!
