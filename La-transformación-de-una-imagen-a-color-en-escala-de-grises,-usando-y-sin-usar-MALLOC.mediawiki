@@ -1,0 +1,84 @@
+Transformación de una imagen a color en escala de grises sin MALLOC: Para este caso nos enfocamos en simplemente en tener nuestras variables de imagen de entrada y salida con FILE, tomando los valores de RGB de la imagen y reemplazándolos en la nueva mediante la fórmula para hacerlos blanco y negro. Algo similar a la binarización.
+
+ #include <stdio.h>
+ #include <stdlib.h>
+ int main()
+ {
+     FILE *image, *outputImage, *lecturas;
+     image = fopen("sample.bmp","rb");          //Imagen original a transformar
+     outputImage = fopen("img2_dd.bmp","wb");    //Imagen transformada
+     int c = 0;
+     unsigned char r, g, b;               //Pixel
+     for(int i=0; i<54; i++) fputc(fgetc(image), outputImage);   //Copia cabecera a nueva imagen
+     while(!feof(image)){                                        //Grises
+        b = fgetc(image);
+        g = fgetc(image);
+        r = fgetc(image);
+        unsigned char pixel = 0.21*r+0.72*g+0.07*b;
+        fputc(pixel, outputImage);
+        fputc(pixel, outputImage);
+        fputc(pixel, outputImage);
+        c++;
+     }
+     fclose(image);
+     fclose(outputImage);
+     printf("%d\n", c);
+     return 0;
+ }
+
+El proceso es sencillo y realmente vas generando la nueva imagen conforme avanzas en el for loop.
+
+Transformación de una imagen a color en escala de grises con MALLOC: Con MALLOC, generamos un array para guardar la imagen y el resultado asignando desde un inicio la memoria a utilizar. En el método anterior el programa desconoce cuanta memoria debería alocar para ejecutarse pero con MALLOC podemos optimizar la ejecución al "apartar" la memoria necesaria para ambas imágenes en forma de arrays. Eso si, es muy importante saber de antemano el tamaño de nuestra imagen y los valores para poder generar el malloc. Use una imagen BMP de Mario. El código es el siguiente:
+
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <omp.h>
+ #define NUM_THREADS 6
+ unsigned char *mImg;
+ unsigned char *mRes;
+
+Como pueden ver, ahora declaramos las variables que usaran mallloc como apuntadores unsigned char, también ocupo THREADS ya que Malloc nos permite ocupar pragma para mejor optimización. 
+
+ int main()
+ {
+      FILE *image, *outputImage, *lecturas;
+      mImg = (unsigned char*)malloc(927361*3*sizeof(unsigned char));
+      mRes = (unsigned char*)malloc(927361*3*sizeof(unsigned char));
+      image = fopen("sample.bmp","rb");          
+      outputImage = fopen("img2_dd.bmp","wb");    
+      unsigned char r, g, b;              
+      int j=0;
+      for(int i=0; i<54; i++) fputc(fgetc(image), outputImage);
+      while(!feof(image)){
+        *(mImg + j)=fgetc(image);
+        j++;
+      }
+  #pragma omp parallel
+  {
+    #pragma omp for ordered
+          for(int i=0; i<927361*3;i+=3){                                        //Grises
+           b = *(mImg+i+2);
+           g = *(mImg+i+1);
+           r = *(mImg+i);
+          unsigned char pixel = 0.21*r+0.72*g+0.07*b;
+          #pragma omp ordered
+          {
+          *(mRes+i+2) = r;
+          *(mRes+i+1) = g;
+          *(mRes+i) = b;
+         }          
+        }
+   }
+   int l=0;
+   for(int i = 927361*3; i > 0; i--){
+         fputc(*(mRes + l), outputImage);
+         l++;
+     }
+     free(mImg);
+     free(mRes);
+     fclose(image);
+     fclose(outputImage);
+     return 0;
+ }
+
+Como pueden ver, el algoritmo es prácticamente el mismo, solo que ahora es necesario recorrer un array bidimensional que guarda los valores RGB por separado. Llenamos el array Malloc que creamos para nuestra imagen y guardamos esos valores en nuestro array para el resultado. Finalmente recorremos dicho array y generamos la imagen que deseamos. Los métodos free nos aseguran que la memoria usada con malloc es liberada una vez finalizado el programa.
